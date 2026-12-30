@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AN LAB — Spatial Motion & 3D Studio</title>
+
+  <!-- Google Fonts: Space Grotesk, Instrument Serif & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Space Grotesk', 'sans-serif'],
+            serif: ['Instrument Serif', 'serif'],
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* =================================================================
+       1. DESIGN TOKENS — Editorial Luxury Alabaster & Obsidian Chrome
+       ================================================================= */
+    :root {
+      --bg: #F4F2EE;
+      --bg-elevated: rgba(255, 255, 255, 0.58);
+      --ink: #111110;
+      --ink-muted: #686660;
+      --border: rgba(17, 17, 16, 0.1);
+      --glass-border: rgba(255, 255, 255, 0.72);
+      --glass-shadow: 0 24px 60px rgba(17, 17, 16, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --accent-irid-1: #93c5fd;
+      --accent-irid-2: #d8b4fe;
+      --accent-irid-3: #fda4af;
+      --cursor-bg: #111110;
+      --cursor-ink: #F4F2EE;
+      --orb-tint: rgba(255, 255, 255, 0.65);
+    }
+
+    html.dark {
+      --bg: #0D0D0E;
+      --bg-elevated: rgba(26, 26, 30, 0.62);
+      --ink: #F4F2EE;
+      --ink-muted: #98958E;
+      --border: rgba(244, 242, 238, 0.12);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      --cursor-bg: #F4F2EE;
+      --cursor-ink: #0D0D0E;
+      --orb-tint: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  color 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Hide native cursor on desktop fine pointers */
+    @media (pointer: fine) {
+      body, a, button, .cursor-zone {
+        cursor: none;
+      }
+    }
+
+    /* =================================================================
+       2. GPU-COMPOSITED SPATIAL GLASS & IRIDESCENCE
+       ================================================================= */
+    .spatial-glass {
+      background: var(--bg-elevated);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      will-change: transform;
+    }
+
+    .editorial-border {
+      border-color: var(--border);
+    }
+
+    .irid-text {
+      background: linear-gradient(120deg, var(--ink) 15%, #6366f1 42%, #c084fc 60%, #f43f5e 76%, var(--ink) 95%);
+      background-size: 240% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: iridShift 9s linear infinite;
+    }
+
+    @keyframes iridShift {
+      to { background-position: 240% center; }
+    }
+
+    /* Subtle Editorial Grain Overlay */
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.03;
+      background-image: radial-gradient(var(--ink) 0.5px, transparent 0.5px);
+      background-size: 3px 3px;
+    }
+
+    /* =================================================================
+       3. MORPHING LIQUID CURSOR PILL
+       ================================================================= */
+    #morph-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 9999;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: var(--cursor-bg);
+      color: var(--cursor-ink);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0;
+      will-change: transform, width, height;
+      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                  height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.25s ease,
+                  background-color 0.3s ease,
+                  color 0.3s ease;
+    }
+
+    #morph-cursor.has-label {
+      width: 88px;
+      height: 36px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+    }
+
+    #morph-cursor span {
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #morph-cursor.has-label span {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* =================================================================
+       4. KINETIC SPLIT-TEXT MASKED REVEALS
+       ================================================================= */
+    .split-mask {
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: bottom;
+    }
+
+    .split-inner {
+      display: inline-block;
+      transform: translate3d(0, 115%, 0);
+      opacity: 0;
+      will-change: transform, opacity;
+      transition: transform 0.95s cubic-bezier(0.16, 1, 0.3, 1),
+                  opacity 0.95s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal-active .split-inner {
+      transform: translate3d(0, 0%, 0);
+      opacity: 1;
+    }
+
+    .fade-up {
+      opacity: 0;
+      transform: translate3d(0, 32px, 0);
+      will-change: transform, opacity;
+      transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .fade-up.reveal-active {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    /* =================================================================
+       5. 3D SCROLL-DRIVEN PARALLAX PRISMS
+       ================================================================= */
+    .parallax-stage {
+      perspective: 1200px;
+    }
+
+    .glass-prism {
+      will-change: transform;
+      transform-style: preserve-3d;
+      background: linear-gradient(135deg, rgba(255,255,255,0.45), rgba(255,255,255,0.08));
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    html.dark .glass-prism {
+      background: linear-gradient(135deg, rgba(255,255,255,0.12), rgba(255,255,255,0.02));
+    }
+
+    /* =================================================================
+       6. 3D COVERFLOW SPATIAL DECK
+       ================================================================= */
+    .deck-viewport {
+      perspective: 1400px;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
+    }
+
+    .deck-stage {
+      position: relative;
+      transform-style: preserve-3d;
+      height: 440px;
+    }
+
+    @media (min-width: 768px) {
+      .deck-stage {
+        height: 490px;
+      }
+    }
+
+    .deck-card {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 280px;
+      height: 380px;
+      margin-left: -140px;
+      margin-top: -190px;
+      border-radius: 28px;
+      overflow: hidden;
+      will-change: transform, opacity;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.5s ease;
+    }
+
+    @media (min-width: 768px) {
+      .deck-card {
+        width: 340px;
+        height: 440px;
+        margin-left: -170px;
+        margin-top: -220px;
+      }
+    }
+
+    .card-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,0.45) 0%, transparent 62%);
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    .deck-card.is-center:hover .card-glare {
+      opacity: 0.7;
+    }
+
+    /* =================================================================
+       7. MODAL TRANSITION
+       ================================================================= */
+    #project-modal {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #project-modal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #project-modal .modal-box {
+      transform: translate3d(0, 28px, 0) scale(0.95);
+      transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    #project-modal.open .modal-box {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    /* Custom Minimal Range Slider */
+    input[type="range"].k-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 2px;
+      background: var(--border);
+      outline: none;
+      border-radius: 999px;
+    }
+    input[type="range"].k-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--ink);
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+    input[type="range"].k-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.25);
+    }
+
+    /* Top Scroll Hairline */
+    #scroll-hairline {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      z-index: 1000;
+      background: linear-gradient(90deg, #6366f1, #c084fc, #f43f5e);
+      will-change: width;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Subtle Editorial Grain -->
+  <div class="grain-overlay"></div>
+
+  <!-- Top Scroll Progress Hairline -->
+  <div id="scroll-hairline"></div>
+
+  <!-- Morphing Liquid Cursor Pill -->
+  <div id="morph-cursor"><span id="cursor-text"></span></div>
+
+  <!-- Fixed Minimal Navigation Header -->
+  <header class="fixed top-0 left-0 right-0 z-50 px-4 sm:px-8 pt-5">
+    <nav class="max-w-7xl mx-auto spatial-glass rounded-full px-5 sm:px-7 py-3 flex items-center justify-between">
+      <!-- Brand Wordmark -->
+      <a href="#hero" class="flex items-center gap-2.5 cursor-zone" data-cursor="TOP">
+        <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-indigo-400 via-purple-400 to-rose-400"></span>
+        <span class="font-display font-bold tracking-tight text-base sm:text-lg">AN LAB</span>
+      </a>
+
+      <!-- Desktop Links -->
+      <div class="hidden md:flex items-center gap-8 text-xs font-medium uppercase tracking-[0.16em]" style="color: var(--ink-muted);">
+        <a href="#hero" class="hover:opacity-100 transition-opacity cursor-zone" data-cursor="3D">Engine</a>
+        <a href="#depth" class="hover:opacity-100 transition-opacity cursor-zone" data-cursor="DEPTH">Spatial</a>
+        <a href="#deck" class="hover:opacity-100 transition-opacity cursor-zone" data-cursor="DECK">Works</a>
+        <a href="#sandbox" class="hover:opacity-100 transition-opacity cursor-zone" data-cursor="PLAY">Playground</a>
+      </div>
+
+      <!-- Actions: Theme Toggle & CTA -->
+      <div class="flex items-center gap-2.5">
+        <button id="theme-toggle" aria-label="Toggle Light/Dark Mode" class="px-3.5 py-2 rounded-full text-xs font-medium uppercase tracking-wider border editorial-border hover:scale-105 transition-transform cursor-zone magnetic-el" data-cursor="THEME">
+          <span id="theme-label">Obsidian</span>
+        </button>
+        <a href="#sandbox" class="hidden sm:inline-flex px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider bg-[var(--ink)] text-[var(--bg)] hover:scale-105 transition-transform cursor-zone magnetic-el" data-cursor="LAB">
+          Start
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- ===============================================================
+         SECTION 1: INTERACTIVE REAL-TIME 3D HERO CANVAS
+         =============================================================== -->
+    <section id="hero" class="relative min-h-screen flex flex-col justify-between pt-28 pb-10 px-4 sm:px-8 overflow-hidden">
+      <!-- Real-Time Pure 3D HTML5 Canvas -->
+      <canvas id="hero-3d-canvas" class="absolute inset-0 w-full h-full z-0"></canvas>
+
+      <!-- Top Editorial Meta -->
+      <div class="relative z-10 max-w-7xl mx-auto w-full flex flex-wrap items-center justify-between gap-4 pointer-events-none">
+        <div class="text-xs uppercase tracking-[0.22em] font-medium" style="color: var(--ink-muted);">
+          Spatial Motion Studio — Est. 2026
+        </div>
+        <div class="spatial-glass px-3.5 py-1.5 rounded-full text-[11px] font-display font-medium tracking-widest uppercase">
+          <span id="fps-readout">120</span> FPS • Delta Engine
+        </div>
+      </div>
+
+      <!-- Center Hero Typography -->
+      <div class="relative z-10 max-w-6xl mx-auto text-center my-auto py-12 pointer-events-none">
+        <h1 class="font-display font-bold tracking-[-0.04em] leading-[0.92] text-5xl sm:text-7xl lg:text-[7.5rem] reveal-on-scroll">
+          <span class="split-mask"><span class="split-inner" style="transition-delay: 0.05s;">Sculpting</span></span>
+          <span class="split-mask"><span class="split-inner font-serif italic font-normal irid-text pr-2" style="transition-delay: 0.14s;">Spatial</span></span>
+          <br />
+          <span class="split-mask"><span class="split-inner" style="transition-delay: 0.22s;">Weightless</span></span>
+          <span class="split-mask"><span class="split-inner" style="transition-delay: 0.30s;">Motion</span></span>
+        </h1>
+        <p class="mt-6 max-w-xl mx-auto text-sm sm:text-base leading-relaxed fade-up reveal-on-scroll" style="color: var(--ink-muted); transition-delay: 0.38s;">
+          An editorial design &amp; real-time 3D engineering laboratory crafting tactile, ultra-fluid digital artifacts with pure mathematical precision.
+        </p>
+      </div>
+
+      <!-- Bottom Live 3D Morph Control Dock -->
+      <div class="relative z-10 max-w-5xl mx-auto w-full">
+        <div class="spatial-glass rounded-3xl p-4 sm:p-5 flex flex-col lg:flex-row items-center justify-between gap-5">
+          <!-- 3 Morph Mode Buttons -->
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <button data-morph="torus" class="morph-btn px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider bg-[var(--ink)] text-[var(--bg)] transition-all cursor-zone" data-cursor="MORPH">
+              Ribbon Torus
+            </button>
+            <button data-morph="sphere" class="morph-btn px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider border editorial-border hover:bg-black/5 dark:hover:bg-white/10 transition-all cursor-zone" data-cursor="MORPH">
+              Morphing Sphere
+            </button>
+            <button data-morph="grid" class="morph-btn px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider border editorial-border hover:bg-black/5 dark:hover:bg-white/10 transition-all cursor-zone" data-cursor="MORPH">
+              Liquid Cube Grid
+            </button>
+          </div>
+
+          <!-- Speed & Smoothness Sliders -->
+          <div class="flex flex-wrap items-center justify-center gap-6 w-full lg:w-auto">
+            <div class="flex items-center gap-3 min-w-[160px]">
+              <label for="morph-speed" class="text-[11px] uppercase tracking-widest font-medium whitespace-nowrap" style="color: var(--ink-muted);">Speed</label>
+              <input id="morph-speed" type="range" min="0.2" max="2.5" step="0.1" value="1.0" class="k-slider w-28" />
+            </div>
+            <div class="flex items-center gap-3 min-w-[160px]">
+              <label for="morph-wave" class="text-[11px] uppercase tracking-widest font-medium whitespace-nowrap" style="color: var(--ink-muted);">Deform</label>
+              <input id="morph-wave" type="range" min="0" max="2.0" step="0.1" value="0.9" class="k-slider w-28" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         SECTION 2: SCROLL-DRIVEN 3D PARALLAX & KINETIC DEPTH
+         =============================================================== -->
+    <section id="depth" class="relative py-28 sm:py-36 px-4 sm:px-8 overflow-hidden parallax-stage border-t editorial-border">
+      <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-14 items-center">
+        <!-- Editorial Statement -->
+        <div class="lg:col-span-6 space-y-6">
+          <div class="text-xs uppercase tracking-[0.25em] font-medium" style="color: var(--ink-muted);">
+            01 — Spatial Architecture
+          </div>
+          <h2 class="font-display font-bold text-4xl sm:text-6xl tracking-[-0.03em] leading-[1.02] reveal-on-scroll">
+            <span class="split-mask"><span class="split-inner">Engineered for</span></span><br />
+            <span class="split-mask"><span class="split-inner font-serif italic font-normal irid-text" style="transition-delay: 0.1s;">effortless</span></span>
+            <span class="split-mask"><span class="split-inner" style="transition-delay: 0.18s;">depth.</span></span>
+          </h2>
+          <p class="text-base sm:text-lg leading-relaxed max-w-lg fade-up reveal-on-scroll" style="color: var(--ink-muted); transition-delay: 0.25s;">
+            Every layer responds independently to your scroll inertia. Using spring-interpolated GPU transforms and frosted glass refraction, flat pixels dissolve into tactile physical space.
+          </p>
+
+          <div class="grid grid-cols-3 gap-6 pt-6 border-t editorial-border fade-up reveal-on-scroll" style="transition-delay: 0.35s;">
+            <div>
+              <div class="font-display text-3xl sm:text-4xl font-bold">120<span class="text-lg font-normal">Hz</span></div>
+              <div class="text-[11px] uppercase tracking-widest mt-1" style="color: var(--ink-muted);">Delta Physics</div>
+            </div>
+            <div>
+              <div class="font-display text-3xl sm:text-4xl font-bold">0<span class="text-lg font-normal">kb</span></div>
+              <div class="text-[11px] uppercase tracking-widest mt-1" style="color: var(--ink-muted);">3D Libraries</div>
+            </div>
+            <div>
+              <div class="font-display text-3xl sm:text-4xl font-bold">60<span class="text-lg font-normal">+</span></div>
+              <div class="text-[11px] uppercase tracking-widest mt-1" style="color: var(--ink-muted);">Shaders Lab</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating 3D Glass Prisms Controlled by Scroll Parallax -->
+        <div class="lg:col-span-6 relative h-[420px] sm:h-[480px] flex items-center justify-center">
+          <!-- Back Geometric Ring -->
+          <div data-depth="-0.14" class="parallax-el absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full border editorial-border flex items-center justify-center">
+            <div class="w-4/5 h-4/5 rounded-full border border-dashed editorial-border"></div>
+          </div>
+
+          <!-- Mid Glass Prism Card -->
+          <div data-depth="0.18" class="parallax-el glass-prism absolute w-64 sm:w-72 h-80 rounded-[32px] p-7 flex flex-col justify-between" style="transform: rotateY(-12deg) rotateX(6deg);">
+            <div class="flex justify-between items-center text-[11px] uppercase tracking-widest" style="color: var(--ink-muted);">
+              <span>Layer 02</span>
+              <span>Z +180</span>
+            </div>
+            <div>
+              <div class="font-serif italic text-3xl mb-2">Optic Glass</div>
+              <p class="text-xs leading-relaxed" style="color: var(--ink-muted);">Specular light diffusion responding continuously to scroll velocity.</p>
+            </div>
+          </div>
+
+          <!-- Front Floating Iridescent Pill -->
+          <div data-depth="0.34" class="parallax-el spatial-glass absolute bottom-10 right-2 sm:right-10 px-6 py-4 rounded-2xl flex items-center gap-3.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-300 via-purple-300 to-rose-300"></div>
+            <div>
+              <div class="font-display font-bold text-sm">Spring Lerp</div>
+              <div class="text-[11px]" style="color: var(--ink-muted);">Damping 0.08</div>
+            </div>
+          </div>
+
+          <!-- Top-Left Small Prism -->
+          <div data-depth="-0.24" class="parallax-el glass-prism absolute top-6 left-2 sm:left-8 w-28 h-28 rounded-3xl flex items-center justify-center">
+            <span class="font-display font-bold text-xs tracking-widest uppercase">AN—26</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         SECTION 3: INTERACTIVE 3D COVERFLOW / SPATIAL DECK
+         =============================================================== -->
+    <section id="deck" class="py-28 sm:py-36 px-4 sm:px-8 border-t editorial-border overflow-hidden">
+      <div class="max-w-7xl mx-auto">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
+          <div>
+            <div class="text-xs uppercase tracking-[0.25em] font-medium mb-3" style="color: var(--ink-muted);">
+              02 — Selected Artifacts
+            </div>
+            <h2 class="font-display font-bold text-4xl sm:text-6xl tracking-[-0.03em] reveal-on-scroll">
+              <span class="split-mask"><span class="split-inner">Spatial Deck</span></span>
+            </h2>
+          </div>
+
+          <!-- Navigation Controls -->
+          <div class="flex items-center gap-3">
+            <button id="deck-prev" aria-label="Previous project" class="w-12 h-12 rounded-full spatial-glass flex items-center justify-center hover:scale-105 transition-transform cursor-zone magnetic-el" data-cursor="PREV">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <button id="deck-next" aria-label="Next project" class="w-12 h-12 rounded-full spatial-glass flex items-center justify-center hover:scale-105 transition-transform cursor-zone magnetic-el" data-cursor="NEXT">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Draggable 3D Coverflow Stage -->
+        <div id="deck-viewport" class="deck-viewport cursor-zone" data-cursor="DRAG">
+          <div class="deck-stage" id="deck-stage">
+            <!-- Populated dynamically via JS for crisp geometry & state -->
+          </div>
+        </div>
+
+        <p class="text-center text-xs uppercase tracking-[0.2em] mt-8" style="color: var(--ink-muted);">
+          Drag horizontally, click arrows, or tap center card to inspect
+        </p>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         SECTION 4: VELOCITY PLAYGROUND (Interactive Physics Sandbox)
+         =============================================================== -->
+    <section id="sandbox" class="relative py-24 sm:py-32 px-4 sm:px-8 border-t editorial-border overflow-hidden">
+      <div class="max-w-7xl mx-auto">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+          <div>
+            <div class="text-xs uppercase tracking-[0.25em] font-medium mb-2" style="color: var(--ink-muted);">
+              03 — Velocity Playground
+            </div>
+            <h2 class="font-display font-bold text-3xl sm:text-5xl tracking-[-0.03em] reveal-on-scroll">
+              <span class="split-mask"><span class="split-inner">Tactile Physics</span></span>
+            </h2>
+          </div>
+          <button id="scatter-btn" class="self-start sm:self-auto px-5 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider border editorial-border hover:bg-[var(--ink)] hover:text-[var(--bg)] transition-colors cursor-zone magnetic-el" data-cursor="BURST">
+            Scatter Orbs
+          </button>
+        </div>
+
+        <!-- Sandbox Container -->
+        <div id="physics-box" class="relative spatial-glass rounded-[36px] w-full h-[380px] sm:h-[440px] overflow-hidden cursor-zone" data-cursor="PLAY">
+          <canvas id="physics-canvas" class="absolute inset-0 w-full h-full"></canvas>
+          <div class="absolute inset-0 flex items-center justify-center pointer-events-none select-none">
+            <span class="font-serif italic text-4xl sm:text-6xl opacity-15">Swipe to Collide</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Minimal Luxury Footer -->
+  <footer class="border-t editorial-border py-12 px-4 sm:px-8">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs uppercase tracking-[0.18em]" style="color: var(--ink-muted);">
+      <div class="font-display font-bold text-sm tracking-normal" style="color: var(--ink);">
+        AN LAB
+      </div>
+      <div>Single-File 3D Studio • Built for GitHub Pages</div>
+      <div>© 2026 AN LAB</div>
+    </div>
+  </footer>
+
+  <!-- Project Inspection Modal -->
+  <div id="project-modal" class="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/45 backdrop-blur-md">
+    <div class="modal-box spatial-glass rounded-[32px] max-w-xl w-full p-8 sm:p-10 relative">
+      <button id="modal-close" aria-label="Close modal" class="absolute top-6 right-6 w-10 h-10 rounded-full border editorial-border flex items-center justify-center hover:scale-105 transition-transform cursor-zone" data-cursor="CLOSE">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+
+      <span id="m-category" class="text-[11px] uppercase tracking-[0.22em] font-medium" style="color: var(--ink-muted);"></span>
+      <h3 id="m-title" class="font-display font-bold text-3xl sm:text-4xl mt-2 mb-4"></h3>
+      <p id="m-desc" class="text-sm sm:text-base leading-relaxed mb-8" style="color: var(--ink-muted);"></p>
+
+      <div class="grid grid-cols-3 gap-4 py-5 border-y editorial-border mb-8">
+        <div>
+          <div id="m-stat1" class="font-display text-2xl font-bold"></div>
+          <div class="text-[10px] uppercase tracking-widest mt-1" style="color: var(--ink-muted);">Frame Target</div>
+        </div>
+        <div>
+          <div id="m-stat2" class="font-display text-2xl font-bold"></div>
+          <div class="text-[10px] uppercase tracking-widest mt-1" style="color: var(--ink-muted);">Latency</div>
+        </div>
+        <div>
+          <div id="m-stat3" class="font-display text-2xl font-bold"></div>
+          <div class="text-[10px] uppercase tracking-widest mt-1" style="color: var(--ink-muted);">Score</div>
+        </div>
+      </div>
+
+      <button id="modal-done" class="w-full py-3.5 rounded-full font-display font-semibold text-xs uppercase tracking-widest bg-[var(--ink)] text-[var(--bg)] hover:opacity-90 transition-opacity cursor-zone" data-cursor="DONE">
+        Close Artifact
+      </button>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       HIGH-FPS DELTA-TIME ENGINE & INTERACTIONS
+       ================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------------------------------------------------------
+         1. THEME TOGGLE (Alabaster Light <-> Obsidian Chrome Dark)
+         --------------------------------------------------------------- */
+      const htmlEl = document.documentElement;
+      const themeToggle = document.getElementById('theme-toggle');
+      const themeLabel = document.getElementById('theme-label');
+
+      themeToggle.addEventListener('click', () => {
+        const isDark = htmlEl.classList.toggle('dark');
+        themeLabel.textContent = isDark ? 'Alabaster' : 'Obsidian';
+      });
+
+      /* ---------------------------------------------------------------
+         2. MORPHING LIQUID CURSOR & MAGNETIC BUTTONS
+         --------------------------------------------------------------- */
+      const isFinePointer = window.matchMedia('(pointer: fine)').matches;
+      const cursorEl = document.getElementById('morph-cursor');
+      const cursorText = document.getElementById('cursor-text');
+
+      let cx = window.innerWidth / 2;
+      let cy = window.innerHeight / 2;
+      let tx = cx;
+      let ty = cy;
+
+      if (isFinePointer && cursorEl) {
+        window.addEventListener('mousemove', (e) => {
+          tx = e.clientX;
+          ty = e.clientY;
+          cursorEl.style.opacity = '1';
+        }, { passive: true });
+
+        function loopCursor() {
+          cx += (tx - cx) * 0.2;
+          cy += (ty - cy) * 0.2;
+          cursorEl.style.transform = `translate3d(${cx}px, ${cy}px, 0) translate(-50%, -50%)`;
+          requestAnimationFrame(loopCursor);
+        }
+        loopCursor();
+
+        document.addEventListener('mouseover', (e) => {
+          const zone = e.target.closest('.cursor-zone');
+          if (zone && zone.dataset.cursor) {
+            cursorText.textContent = zone.dataset.cursor;
+            cursorEl.classList.add('has-label');
+          } else {
+            cursorEl.classList.remove('has-label');
+          }
+        });
+      }
+
+      document.querySelectorAll('.magnetic-el').forEach(el => {
+        el.addEventListener('mousemove', (e) => {
+          if (!isFinePointer) return;
+          const r = el.getBoundingClientRect();
+          const dx = e.clientX - r.left - r.width / 2;
+          const dy = e.clientY - r.top - r.height / 2;
+          el.style.transform = `translate3d(${dx * 0.2}px, ${dy * 0.2}px, 0)`;
+        });
+        el.addEventListener('mouseleave', () => {
+          el.style.transform = 'translate3d(0, 0, 0)';
+        });
+      });
+
+      /* ---------------------------------------------------------------
+         3. SCROLL HAIRLINE, REVEAL OBSERVER & 3D PARALLAX
+         --------------------------------------------------------------- */
+      const hairline = document.getElementById('scroll-hairline');
+      const parallaxEls = document.querySelectorAll('.parallax-el');
+      let smoothScrollY = window.scrollY;
+
+      function updateScrollVisuals() {
+        const targetScroll = window.scrollY;
+        smoothScrollY += (targetScroll - smoothScrollY) * 0.1;
+
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        hairline.style.width = `${(targetScroll / maxScroll) * 100}%`;
+
+        parallaxEls.forEach(el => {
+          const depth = parseFloat(el.dataset.depth || '0.1');
+          const yOffset = (smoothScrollY - el.parentElement.offsetTop) * depth;
+          const rotY = Math.sin(smoothScrollY * 0.002 + depth * 4) * 10;
+          el.style.transform = `translate3d(0, ${yOffset}px, 0) rotateY(${rotY}deg)`;
+        });
+
+        requestAnimationFrame(updateScrollVisuals);
+      }
+      updateScrollVisuals();
+
+      const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('reveal-active');
+          }
+        });
+      }, { threshold: 0.12 });
+
+      document.querySelectorAll('.reveal-on-scroll').forEach(el => revealObserver.observe(el));
+
+      /* ---------------------------------------------------------------
+         4. REAL-TIME 3D HERO CANVAS (Pure Math Projection Engine)
+         --------------------------------------------------------------- */
+      const heroCanvas = document.getElementById('hero-3d-canvas');
+      const hCtx = heroCanvas.getContext('2d');
+      const fpsReadout = document.getElementById('fps-readout');
+
+      let hWidth = 0;
+      let hHeight = 0;
+      let morphMode = 'torus'; // 'torus' | 'sphere' | 'grid'
+      let morphSpeed = 1.0;
+      let morphWave = 0.9;
+
+      let camTargetX = 0;
+      let camTargetY = 0;
+      let camX = 0;
+      let camY = 0;
+
+      function resizeHeroCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        hWidth = heroCanvas.clientWidth;
+        hHeight = heroCanvas.clientHeight;
+        heroCanvas.width = hWidth * dpr;
+        heroCanvas.height = hHeight * dpr;
+        hCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeHeroCanvas();
+      window.addEventListener('resize', resizeHeroCanvas);
+
+      window.addEventListener('mousemove', (e) => {
+        camTargetX = (e.clientX / window.innerWidth - 0.5) * 2;
+        camTargetY = (e.clientY / window.innerHeight - 0.5) * 2;
+      }, { passive: true });
+
+      document.querySelectorAll('.morph-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          morphMode = btn.dataset.morph;
+          document.querySelectorAll('.morph-btn').forEach(b => {
+            b.className = 'morph-btn px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider border editorial-border hover:bg-black/5 dark:hover:bg-white/10 transition-all cursor-zone';
+          });
+          btn.className = 'morph-btn px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-wider bg-[var(--ink)] text-[var(--bg)] transition-all cursor-zone';
+        });
+      });
+
+      document.getElementById('morph-speed').addEventListener('input', (e) => {
+        morphSpeed = parseFloat(e.target.value);
+      });
+      document.getElementById('morph-wave').addEventListener('input', (e) => {
+        morphWave = parseFloat(e.target.value);
+      });
+
+      let time3D = 0;
+      let lastTime = performance.now();
+      let fpsFrames = 0;
+      let fpsTimer = 0;
+
+      function project3D(x, y, z, rx, ry, scale) {
+        // Rotate Y
+        const cosY = Math.cos(ry), sinY = Math.sin(ry);
+        const x1 = x * cosY - z * sinY;
+        const z1 = x * sinY + z * cosY;
+        // Rotate X
+        const cosX = Math.cos(rx), sinX = Math.sin(rx);
+        const y2 = y * cosX - z1 * sinX;
+        const z2 = y * sinX + z1 * cosX;
+
+        const fov = 5.2;
+        const depth = fov / (fov + z2 + 3.2);
+        return {
+          px: hWidth / 2 + x1 * scale * depth,
+          py: hHeight / 2 + y2 * scale * depth,
+          depth,
+          z: z2
+        };
+      }
+
+      function renderHero3D(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+        time3D += dt * morphSpeed;
+
+        // Subtle live FPS indicator
+        fpsFrames++;
+        fpsTimer += dt;
+        if (fpsTimer >= 0.6) {
+          fpsReadout.textContent = Math.round(fpsFrames / fpsTimer);
+          fpsFrames = 0;
+          fpsTimer = 0;
+        }
+
+        camX += (camTargetX - camX) * 0.06;
+        camY += (camTargetY - camY) * 0.06;
+
+        hCtx.clearRect(0, 0, hWidth, hHeight);
+
+        const isDark = htmlEl.classList.contains('dark');
+        const scale = Math.min(hWidth, hHeight) * 0.42;
+        const rx = time3D * 0.35 + camY * 0.65;
+        const ry = time3D * 0.52 + camX * 0.85;
+
+        const points = [];
+
+        if (morphMode === 'torus') {
+          const steps = 210;
+          for (let i = 0; i < steps; i++) {
+            const u = (i / steps) * Math.PI * 2;
+            const wave = Math.sin(u * 6 + time3D * 2.2) * 0.14 * morphWave;
+            const p = 3, q = 2;
+            const r = Math.cos(q * u) + 2.0 + wave;
+            const x = r * Math.cos(p * u) * 0.58;
+            const y = r * Math.sin(p * u) * 0.58;
+            const z = -Math.sin(q * u) * 0.85;
+            points.push(project3D(x, y, z, rx, ry, scale));
+          }
+
+          // Connect smooth ribbon stroke
+          hCtx.beginPath();
+          for (let i = 0; i <= steps; i++) {
+            const pt = points[i % steps];
+            if (i === 0) hCtx.moveTo(pt.px, pt.py);
+            else hCtx.lineTo(pt.px, pt.py);
+          }
+          const grad = hCtx.createLinearGradient(0, 0, hWidth, hHeight);
+          grad.addColorStop(0, isDark ? 'rgba(147,197,253,0.42)' : 'rgba(99,102,241,0.34)');
+          grad.addColorStop(0.5, isDark ? 'rgba(216,180,254,0.46)' : 'rgba(192,132,252,0.38)');
+          grad.addColorStop(1, isDark ? 'rgba(253,164,175,0.42)' : 'rgba(244,63,94,0.32)');
+          hCtx.strokeStyle = grad;
+          hCtx.lineWidth = 2.2;
+          hCtx.stroke();
+        } else if (morphMode === 'sphere') {
+          const rings = 14, segs = 22;
+          for (let i = 0; i <= rings; i++) {
+            const phi = (i / rings) * Math.PI;
+            for (let j = 0; j < segs; j++) {
+              const theta = (j / segs) * Math.PI * 2;
+              const deform = 1 + Math.sin(phi * 4 + time3D * 2.1) * Math.cos(theta * 3 - time3D * 1.4) * 0.24 * morphWave;
+              const r = 1.45 * deform;
+              const x = r * Math.sin(phi) * Math.cos(theta);
+              const y = r * Math.cos(phi);
+              const z = r * Math.sin(phi) * Math.sin(theta);
+              points.push(project3D(x, y, z, rx, ry, scale));
+            }
+          }
+        } else {
+          // Liquid Cube Grid
+          const n = 5;
+          for (let ix = -n; ix <= n; ix += 2) {
+            for (let iy = -n; iy <= n; iy += 2) {
+              for (let iz = -n; iz <= n; iz += 2) {
+                const wave = Math.sin((ix + iy + iz) * 0.4 + time3D * 2.4) * 0.22 * morphWave;
+                const x = ix * 0.28 + wave;
+                const y = iy * 0.28 + wave * 0.5;
+                const z = iz * 0.28;
+                points.push(project3D(x, y, z, rx, ry, scale));
+              }
+            }
+          }
+        }
+
+        // Render specular 3D nodes sorted by depth
+        points.sort((a, b) => a.z - b.z);
+        for (let i = 0; i < points.length; i++) {
+          const pt = points[i];
+          const rad = Math.max(1.2, pt.depth * 3.8);
+          const alpha = Math.min(0.85, Math.max(0.14, pt.depth * 0.72));
+          hCtx.beginPath();
+          hCtx.arc(pt.px, pt.py, rad, 0, Math.PI * 2);
+          hCtx.fillStyle = isDark
+            ? `rgba(244, 242, 238, ${alpha})`
+            : `rgba(17, 17, 16, ${alpha * 0.75})`;
+          hCtx.fill();
+        }
+
+        requestAnimationFrame(renderHero3D);
+      }
+
+      /* ---------------------------------------------------------------
+         5. INTERACTIVE 3D COVERFLOW / SPATIAL DECK
+         --------------------------------------------------------------- */
+      const projects = [
+        {
+          id: '01',
+          title: 'Spatial OS',
+          category: 'Operating System',
+          desc: 'A weightless spatial computing interface blending translucent alabaster surfaces with gaze-responsive 3D depth.',
+          gradient: 'from-indigo-200 via-purple-200 to-rose-200',
+          darkGrad: 'from-indigo-900/70 via-purple-900/60 to-rose-900/60',
+          stats: ['120 Hz', '4.2ms', '99']
+        },
+        {
+          id: '02',
+          title: 'Aero Morph',
+          category: 'Industrial Design',
+          desc: 'Real-time aerodynamic ribbon visualizer that transforms live wind-tunnel data into sculptural silk geometry.',
+          gradient: 'from-sky-200 via-teal-100 to-emerald-200',
+          darkGrad: 'from-sky-900/70 via-teal-900/60 to-emerald-900/60',
+          stats: ['120 Hz', '3.1ms', '98']
+        },
+        {
+          id: '03',
+          title: 'Chroma Glass',
+          category: 'Shader System',
+          desc: 'Physical light refraction shader collection crafted for luxury editorial commerce and digital showrooms.',
+          gradient: 'from-amber-200 via-rose-200 to-fuchsia-200',
+          darkGrad: 'from-amber-900/60 via-rose-900/60 to-fuchsia-900/60',
+          stats: ['90 Hz', '5.0ms', '97']
+        },
+        {
+          id: '04',
+          title: 'Kinetic Type',
+          category: 'Typography Lab',
+          desc: 'Variable font choreography driven by scroll velocity, spring elasticity, and micro-pointer inertia.',
+          gradient: 'from-slate-200 via-zinc-100 to-stone-300',
+          darkGrad: 'from-zinc-800 via-neutral-800 to-stone-900',
+          stats: ['120 Hz', '1.8ms', '100']
+        },
+        {
+          id: '05',
+          title: 'Pulse Engine',
+          category: 'Audio Reactive',
+          desc: 'Minimalist acoustic sculpture engine turning subtle harmonic frequencies into smooth iridescent waves.',
+          gradient: 'from-violet-200 via-indigo-200 to-cyan-200',
+          darkGrad: 'from-violet-900/70 via-indigo-900/60 to-cyan-900/60',
+          stats: ['120 Hz', '2.4ms', '99']
+        }
+      ];
+
+      const deckStage = document.getElementById('deck-stage');
+      const deckViewport = document.getElementById('deck-viewport');
+      let activeIndex = 2;
+
+      function buildDeck() {
+        deckStage.innerHTML = '';
+        projects.forEach((proj, idx) => {
+          const card = document.createElement('div');
+          card.className = 'deck-card spatial-glass p-6 flex flex-col justify-between cursor-zone';
+          card.dataset.cursor = 'VIEW';
+          card.innerHTML = `
+            <div class="card-glare"></div>
+            <div class="flex items-center justify-between text-[11px] uppercase tracking-widest" style="color: var(--ink-muted);">
+              <span>${proj.id} / 05</span>
+              <span>${proj.category}</span>
+            </div>
+            <div class="flex-1 my-5 rounded-2xl bg-gradient-to-br ${proj.gradient} dark:${proj.darkGrad} opacity-90 flex items-center justify-center relative overflow-hidden">
+              <div class="w-24 h-24 rounded-full bg-white/40 backdrop-blur-md border border-white/60 shadow-lg"></div>
+            </div>
+            <div>
+              <h3 class="font-display font-bold text-2xl tracking-tight">${proj.title}</h3>
+              <p class="text-xs mt-1 line-clamp-2" style="color: var(--ink-muted);">${proj.desc}</p>
+            </div>
+          `;
+
+          card.addEventListener('mousemove', (e) => {
+            if (idx !== activeIndex) return;
+            const r = card.getBoundingClientRect();
+            card.style.setProperty('--gx', `${((e.clientX - r.left) / r.width) * 100}%`);
+            card.style.setProperty('--gy', `${((e.clientY - r.top) / r.height) * 100}%`);
+          });
+
+          card.addEventListener('click', () => {
+            if (idx === activeIndex) {
+              openModal(proj);
+            } else {
+              activeIndex = idx;
+              updateDeckPositions();
+            }
+          });
+
+          deckStage.appendChild(card);
+        });
+        updateDeckPositions();
+      }
+
+      function updateDeckPositions() {
+        const cards = deckStage.querySelectorAll('.deck-card');
+        const spread = window.innerWidth < 640 ? 140 : 250;
+
+        cards.forEach((card, idx) => {
+          const offset = idx - activeIndex;
+          const abs = Math.abs(offset);
+          const tx = offset * spread;
+          const tz = -abs * 150;
+          const rotY = -offset * 22;
+          const scale = Math.max(0.76, 1 - abs * 0.12);
+          const opacity = Math.max(0.28, 1 - abs * 0.3);
+
+          card.style.transform = `translate3d(${tx}px, 0, ${tz}px) rotateY(${rotY}deg) scale3d(${scale}, ${scale}, 1)`;
+          card.style.opacity = opacity;
+          card.style.zIndex = 20 - abs;
+          card.classList.toggle('is-center', offset === 0);
+        });
+      }
+
+      document.getElementById('deck-prev').addEventListener('click', () => {
+        activeIndex = (activeIndex - 1 + projects.length) % projects.length;
+        updateDeckPositions();
+      });
+      document.getElementById('deck-next').addEventListener('click', () => {
+        activeIndex = (activeIndex + 1) % projects.length;
+        updateDeckPositions();
+      });
+
+      // Swipe / Drag gesture for coverflow
+      let dragStartX = null;
+      deckViewport.addEventListener('pointerdown', (e) => {
+        dragStartX = e.clientX;
+      });
+      window.addEventListener('pointerup', (e) => {
+        if (dragStartX === null) return;
+        const delta = e.clientX - dragStartX;
+        if (Math.abs(delta) > 48) {
+          if (delta < 0) activeIndex = (activeIndex + 1) % projects.length;
+          else activeIndex = (activeIndex - 1 + projects.length) % projects.length;
+          updateDeckPositions();
+        }
+        dragStartX = null;
+      });
+
+      window.addEventListener('resize', updateDeckPositions);
+      buildDeck();
+
+      // Modal Helpers
+      const modal = document.getElementById('project-modal');
+      function openModal(proj) {
+        document.getElementById('m-category').textContent = proj.category;
+        document.getElementById('m-title').textContent = proj.title;
+        document.getElementById('m-desc').textContent = proj.desc;
+        document.getElementById('m-stat1').textContent = proj.stats[0];
+        document.getElementById('m-stat2').textContent = proj.stats[1];
+        document.getElementById('m-stat3').textContent = proj.stats[2];
+        modal.classList.add('open');
+      }
+      function closeModal() {
+        modal.classList.remove('open');
+      }
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      document.getElementById('modal-done').addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      /* ---------------------------------------------------------------
+         6. VELOCITY PLAYGROUND (Interactive Glass Orb Physics Canvas)
+         --------------------------------------------------------------- */
+      const pBox = document.getElementById('physics-box');
+      const pCanvas = document.getElementById('physics-canvas');
+      const pCtx = pCanvas.getContext('2d');
+      let pWidth = 0, pHeight = 0;
+
+      const labels = ['SMOOTH', '120FPS', 'SPATIAL', 'GLASS', '3D', 'AN LAB', 'FLUID', 'LAB', 'MORPH'];
+      const orbs = [];
+      let pMouse = { x: -1000, y: -1000, vx: 0, vy: 0 };
+
+      function resizePhysics() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        pWidth = pBox.clientWidth;
+        pHeight = pBox.clientHeight;
+        pCanvas.width = pWidth * dpr;
+        pCanvas.height = pHeight * dpr;
+        pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function initOrbs() {
+        orbs.length = 0;
+        const count = window.innerWidth < 640 ? 6 : 9;
+        for (let i = 0; i < count; i++) {
+          const r = 30 + (i % 3) * 14;
+          orbs.push({
+            x: r + Math.random() * (pWidth - r * 2),
+            y: r + Math.random() * (pHeight - r * 2),
+            vx: (Math.random() - 0.5) * 4,
+            vy: (Math.random() - 0.5) * 4,
+            r,
+            label: labels[i % labels.length],
+            hue: 210 + i * 22
+          });
+        }
+      }
+
+      resizePhysics();
+      initOrbs();
+      window.addEventListener('resize', () => {
+        resizePhysics();
+        initOrbs();
+      });
+
+      pBox.addEventListener('pointermove', (e) => {
+        const r = pBox.getBoundingClientRect();
+        const nx = e.clientX - r.left;
+        const ny = e.clientY - r.top;
+        pMouse.vx = nx - pMouse.x;
+        pMouse.vy = ny - pMouse.y;
+        pMouse.x = nx;
+        pMouse.y = ny;
+      });
+
+      pBox.addEventListener('pointerleave', () => {
+        pMouse.x = -1000;
+        pMouse.y = -1000;
+      });
+
+      document.getElementById('scatter-btn').addEventListener('click', () => {
+        orbs.forEach(o => {
+          o.vx = (Math.random() - 0.5) * 18;
+          o.vy = (Math.random() - 0.5) * 18;
+        });
+      });
+
+      function renderPhysics() {
+        pCtx.clearRect(0, 0, pWidth, pHeight);
+        const isDark = htmlEl.classList.contains('dark');
+
+        for (let i = 0; i < orbs.length; i++) {
+          const o = orbs[i];
+          o.x += o.vx;
+          o.y += o.vy;
+          o.vx *= 0.992;
+          o.vy *= 0.992;
+
+          // Subtle gentle drift
+          o.vy += 0.025;
+
+          // Wall bounce
+          if (o.x - o.r < 0) { o.x = o.r; o.vx *= -0.82; }
+          if (o.x + o.r > pWidth) { o.x = pWidth - o.r; o.vx *= -0.82; }
+          if (o.y - o.r < 0) { o.y = o.r; o.vy *= -0.82; }
+          if (o.y + o.r > pHeight) { o.y = pHeight - o.r; o.vy *= -0.82; }
+
+          // Mouse velocity collision
+          const mdx = o.x - pMouse.x;
+          const mdy = o.y - pMouse.y;
+          const mDist = Math.hypot(mdx, mdy);
+          if (mDist < o.r + 36 && mDist > 0) {
+            const push = (o.r + 36 - mDist) * 0.14;
+            o.vx += (mdx / mDist) * push + pMouse.vx * 0.12;
+            o.vy += (mdy / mDist) * push + pMouse.vy * 0.12;
+          }
+
+          // Orb-to-orb collision
+          for (let j = i + 1; j < orbs.length; j++) {
+            const o2 = orbs[j];
+            const dx = o2.x - o.x;
+            const dy = o2.y - o.y;
+            const dist = Math.hypot(dx, dy);
+            const minDist = o.r + o2.r;
+            if (dist < minDist && dist > 0) {
+              const overlap = (minDist - dist) / 2;
+              const nx = dx / dist;
+              const ny = dy / dist;
+              o.x -= nx * overlap;
+              o.y -= ny * overlap;
+              o2.x += nx * overlap;
+              o2.y += ny * overlap;
+              const dvx = o2.vx - o.vx;
+              const dvy = o2.vy - o.vy;
+              const dot = dvx * nx + dvy * ny;
+              if (dot < 0) {
+                o.vx += nx * dot * 0.85;
+                o.vy += ny * dot * 0.85;
+                o2.vx -= nx * dot * 0.85;
+                o2.vy -= ny * dot * 0.85;
+              }
+            }
+          }
+
+          // Draw 3D shaded glass orb
+          const g = pCtx.createRadialGradient(o.x - o.r * 0.35, o.y - o.r * 0.35, o.r * 0.1, o.x, o.y, o.r);
+          if (isDark) {
+            g.addColorStop(0, `hsla(${o.hue}, 70%, 85%, 0.45)`);
+            g.addColorStop(1, `hsla(${o.hue}, 55%, 35%, 0.18)`);
+          } else {
+            g.addColorStop(0, `rgba(255, 255, 255, 0.92)`);
+            g.addColorStop(1, `hsla(${o.hue}, 65%, 78%, 0.42)`);
+          }
+
+          pCtx.beginPath();
+          pCtx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+          pCtx.fillStyle = g;
+          pCtx.fill();
+          pCtx.lineWidth = 1;
+          pCtx.strokeStyle = isDark ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.85)';
+          pCtx.stroke();
+
+          // Floating label inside orb
+          pCtx.fillStyle = isDark ? 'rgba(244,242,238,0.85)' : 'rgba(17,17,16,0.75)';
+          pCtx.font = '600 10px "Space Grotesk", sans-serif';
+          pCtx.textAlign = 'center';
+          pCtx.textBaseline = 'middle';
+          pCtx.fillText(o.label, o.x, o.y);
+        }
+
+        requestAnimationFrame(renderPhysics);
+      }
+
+      /* ---------------------------------------------------------------
+         7. START ANIMATION LOOPS ON WINDOW LOAD
+         --------------------------------------------------------------- */
+      window.onload = function () {
+        lastTime = performance.now();
+        requestAnimationFrame(renderHero3D);
+        requestAnimationFrame(renderPhysics);
+      };
+    })();
+  </script>
+</body>
+</html>
